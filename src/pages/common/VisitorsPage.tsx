@@ -172,41 +172,43 @@ export const VisitorsPage: React.FC = () => {
   };
 
   return (
-    <CollegeBackground>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-1">
-              <ShieldCheck className="w-4 h-4" />
-              <span>Digital Visitor & Guest Entry Log</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-              Campus Visitor Management
-            </h1>
-            <p className="text-slate-400 text-sm mt-1">
-              Issue 6-digit pre-approved guest passes, verify gate check-ins, and manage walk-in host approvals at {institution?.name || 'campus'}.
-            </p>
+    <div className="space-y-6">
+      <CollegeBackground
+        variant="hero"
+        overlayOpacity="medium"
+        className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+      >
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold uppercase tracking-wider mb-1">
+            <ShieldCheck className="w-4 h-4" />
+            <span>Digital Visitor & Guest Entry Log</span>
           </div>
-
-          <div className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              className="border-cyan-500/40 text-cyan-300 hover:bg-cyan-500/10"
-              onClick={() => setPreApproveOpen(true)}
-            >
-              <KeyRound className="w-4 h-4 mr-2" />
-              Pre-Approve Visitor
-            </Button>
-            <Button
-              className="bg-cyan-600 hover:bg-cyan-500 text-white"
-              onClick={() => setWalkInOpen(true)}
-            >
-              <UserPlus className="w-4 h-4 mr-2" />
-              Log Walk-In Visitor
-            </Button>
-          </div>
+          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+            Campus Visitor Management
+          </h1>
+          <p className="text-slate-200 text-sm mt-1">
+            Issue 6-digit pre-approved guest passes, verify gate check-ins, and manage walk-in host approvals at {institution?.name || 'campus'}.
+          </p>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button
+            variant="outline"
+            className="border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/20"
+            onClick={() => setPreApproveOpen(true)}
+          >
+            <KeyRound className="w-4 h-4 mr-2" />
+            Pre-Approve Visitor
+          </Button>
+          <Button
+            className="bg-cyan-600 hover:bg-cyan-500 text-white"
+            onClick={() => setWalkInOpen(true)}
+          >
+            <UserPlus className="w-4 h-4 mr-2" />
+            Log Walk-In Visitor
+          </Button>
+        </div>
+      </CollegeBackground>
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -620,7 +622,6 @@ export const VisitorsPage: React.FC = () => {
             </div>
           </form>
         </Modal>
-      </div>
-    </CollegeBackground>
+    </div>
   );
 };

@@ -18,6 +18,7 @@ import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
 import { Input, Select } from '../../components/ui/Input';
 import { CollegeBackground } from '../../components/common/CollegeBackground';
+import { FeesAndCollectionLedger } from '../../components/common/FeesAndCollectionLedger';
 import type { FeeCategory, FeeDemand, FeePaymentMethod } from '../../types';
 
 export const FeesPage: React.FC = () => {
@@ -189,6 +190,9 @@ export const FeesPage: React.FC = () => {
           </CardContent>
         </Card>
       </div>
+
+      {/* Admin All-Students Fees & Collection Ledger */}
+      {isAdmin && <FeesAndCollectionLedger institutionId={instId} />}
 
       {/* Fee Demands List */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

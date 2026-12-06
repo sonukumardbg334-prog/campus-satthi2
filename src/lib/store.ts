@@ -4921,6 +4921,9 @@ class CampusStore {
     };
     this.feeDemands.unshift(demand);
     saveToStorage(STORAGE_KEYS.FEE_DEMANDS, this.feeDemands);
+    if (isLiveSupabaseConfigured) {
+      void supabase.from('fee_demands').upsert(demand);
+    }
     this.addNotification({
       recipient_user_id: payload.student_id,
       institution_id: payload.institution_id,
@@ -4931,6 +4934,127 @@ class CampusStore {
     });
     this.notify();
     return demand;
+  }
+
+  public recordFeePayment(
+    feeId: string,
+    paymentAmount: number,
+    method: FeePaymentMethod = 'UPI',
+    nowMs = Date.now()
+  ): FeeDemand | undefined {
+    const fee = this.feeDemands.find((f) => f.id === feeId);
+    if (!fee) return undefined;
+
+    const lateFee = this.calculateLateFee(fee, nowMs);
+    const totalDue = fee.amount + lateFee;
+    const prevPaid = fee.paid_amount ?? 0;
+    const nextPaid = Math.min(totalDue, prevPaid + Math.max(0, Number(paymentAmount) || 0));
+
+    fee.paid_amount = nextPaid;
+    fee.payment_method = method;
+    if (nextPaid >= totalDue) {
+      fee.status = 'PAID';
+      fee.late_fee_paid = lateFee;
+      fee.transaction_id = fee.transaction_id || `TXN-${method}-${Date.now().toString().slice(-7)}`;
+      fee.receipt_no = fee.receipt_no || `RCPT-${fee.institution_id.toUpperCase()}-${String(400 + this.feeDemands.length)}`;
+      fee.paid_at = new Date(nowMs).toISOString();
+    }
+
+    saveToStorage(STORAGE_KEYS.FEE_DEMANDS, this.feeDemands);
+    if (isLiveSupabaseConfigured) {
+      void supabase.from('fee_demands').update({
+        paid_amount: fee.paid_amount,
+        late_fee_paid: fee.late_fee_paid,
+        status: fee.status,
+        payment_method: fee.payment_method,
+        transaction_id: fee.transaction_id,
+        receipt_no: fee.receipt_no,
+        paid_at: fee.paid_at,
+      }).eq('id', fee.id);
+    }
+    this.addAuditLog({
+      institution_id: fee.institution_id,
+      actor_name: fee.student_name,
+      actor_role: 'institution_admin',
+      action: 'FEE_BALANCE_UPDATE',
+      resource_type: 'FeeDemand',
+      details: `Recorded ₹${paymentAmount} payment for ${fee.student_roll} (${fee.title}). Status: ${fee.status}.`,
+    });
+    this.notify();
+    return fee;
+  }
+
+  public getStudentFeeLedger(institutionId: string): Array<{
+    student_id: string;
+    student_name: string;
+    student_roll: string;
+    department_name: string;
+    totalPayable: number;
+    totalPaid: number;
+    balanceDue: number;
+    status: 'PAID' | 'PARTIAL' | 'PENDING' | 'NO_DUES';
+    demands: FeeDemand[];
+  }> {
+    const students = this.getStudents(institutionId);
+    const allDemands = this.getFeeDemands(institutionId);
+    const byRoll = new Map<string, {
+      student_id: string;
+      student_name: string;
+      student_roll: string;
+      department_name: string;
+      demands: FeeDemand[];
+    }>();
+
+    for (const s of students) {
+      byRoll.set(s.roll_no.toUpperCase(), {
+        student_id: s.user_id || s.id,
+        student_name: s.full_name,
+        student_roll: s.roll_no,
+        department_name: s.department_name || 'General',
+        demands: [],
+      });
+    }
+
+    for (const d of allDemands) {
+      const key = d.student_roll.toUpperCase();
+      const existing = byRoll.get(key);
+      if (existing) {
+        existing.demands.push(d);
+      } else {
+        byRoll.set(key, {
+          student_id: d.student_id,
+          student_name: d.student_name,
+          student_roll: d.student_roll,
+          department_name: 'General',
+          demands: [d],
+        });
+      }
+    }
+
+    return Array.from(byRoll.values()).map((entry) => {
+      const totalPayable = entry.demands.reduce(
+        (sum, f) => sum + f.amount + this.calculateLateFee(f),
+        0
+      );
+      const totalPaid = entry.demands.reduce(
+        (sum, f) => sum + (f.status === 'PAID' ? (f.paid_amount ?? f.amount) : (f.paid_amount ?? 0)),
+        0
+      );
+      const balanceDue = Math.max(0, totalPayable - totalPaid);
+      let status: 'PAID' | 'PARTIAL' | 'PENDING' | 'NO_DUES' = 'NO_DUES';
+      if (entry.demands.length > 0) {
+        if (balanceDue === 0) status = 'PAID';
+        else if (totalPaid > 0) status = 'PARTIAL';
+        else status = 'PENDING';
+      }
+      return {
+        ...entry,
+        totalPayable,
+        totalPaid,
+        balanceDue,
+        status,
+      };
+    });
   }
 
   public payFeeDemand(
@@ -4975,8 +5099,14 @@ class CampusStore {
     const totalDemanded = list.reduce((acc, f) => acc + f.amount, 0);
     const paidList = list.filter((f) => f.status === 'PAID');
     const pendingList = list.filter((f) => f.status === 'PENDING');
-    const totalCollected = paidList.reduce((acc, f) => acc + (f.paid_amount ?? f.amount), 0);
-    const totalPending = pendingList.reduce((acc, f) => acc + f.amount, 0);
+    const totalCollected = list.reduce(
+      (acc, f) => acc + (f.status === 'PAID' ? (f.paid_amount ?? f.amount) : (f.paid_amount ?? 0)),
+      0
+    );
+    const totalPending = pendingList.reduce(
+      (acc, f) => acc + Math.max(0, f.amount - (f.paid_amount ?? 0)),
+      0
+    );
     return {
       totalDemanded,
       totalCollected,

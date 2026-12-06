@@ -1796,8 +1796,8 @@ describe('CampusSaathi Core Platform Engine Tests', () => {
         pass_type: 'HOME_VISIT',
         destination: 'Patiala (Home)',
         reason: 'Family function',
-        departure_time: '2026-12-06T09:00:00Z',
-        expected_return_time: '2026-12-06T18:00:00Z',
+        departure_time: '2099-12-06T09:00:00Z',
+        expected_return_time: '2099-12-06T18:00:00Z',
       });
 
       campusStore.parentDecideGatePass(pass.id, 'APPROVE', 'S. Harjit Singh', 'Approved');
@@ -1808,7 +1808,7 @@ describe('CampusSaathi Core Platform Engine Tests', () => {
       expect(out?.gate_status).toBe('CHECKED_OUT');
 
       // Querying at 21:00Z (past 18:00Z expected_return_time) auto-flags as OVERDUE
-      const lateNowMs = Date.parse('2026-12-06T21:00:00Z');
+      const lateNowMs = Date.parse('2099-12-06T21:00:00Z');
       const enriched = campusStore.getGatePasses('inst-1', lateNowMs).find((g) => g.id === pass.id);
       expect(enriched?.gate_status).toBe('OVERDUE');
     });
@@ -2102,6 +2102,35 @@ describe('CampusSaathi Core Platform Engine Tests', () => {
         purpose: 'Rebooked slot after cancellation',
       });
       expect(rebooked.status).toBe('CONFIRMED');
+    });
+  });
+
+  describe('28. Fees & Collection Student Ledger & Balance Updates', () => {
+    it('aggregates all-student fee ledger and dynamically updates balances on partial & full payments', () => {
+      const demand = campusStore.createFeeDemand({
+        institution_id: 'inst-1',
+        student_id: 'usr-student',
+        student_name: 'Amanpreet Kaur',
+        student_roll: '22CS104',
+        category: 'TUITION',
+        title: 'Sem 7 Tuition Fee',
+        amount: 20000,
+        due_date: '2099-12-31',
+      });
+
+      const partial = campusStore.recordFeePayment(demand.id, 8000, 'UPI');
+      expect(partial?.status).toBe('PENDING');
+      expect(partial?.paid_amount).toBe(8000);
+
+      const ledgerAfterPartial = campusStore.getStudentFeeLedger('inst-1');
+      const amanpreet = ledgerAfterPartial.find((r) => r.student_roll === '22CS104');
+      expect(amanpreet).toBeDefined();
+      expect(amanpreet!.totalPaid).toBeGreaterThanOrEqual(8000);
+      expect(amanpreet!.balanceDue).toBeGreaterThan(0);
+
+      const full = campusStore.recordFeePayment(demand.id, 12000, 'CARD');
+      expect(full?.status).toBe('PAID');
+      expect(full?.receipt_no).toBeTruthy();
     });
   });
 });

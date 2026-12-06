@@ -164,33 +164,35 @@ export const BookingsPage: React.FC = () => {
   };
 
   return (
-    <CollegeBackground>
-      <div className="space-y-6">
-        {/* Header */}
-        <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-          <div>
-            <div className="flex items-center gap-2 text-cyan-400 text-xs font-semibold uppercase tracking-wider mb-1">
-              <CalendarClock className="w-4 h-4" />
-              <span>Facility & Equipment Slot Booking</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-              Labs, Halls & Sports Bookings
-            </h1>
-            <p className="text-slate-400 text-sm mt-1">
-              Reserve computer labs, seminar halls, sports courts, and robotics kits with automatic double-booking prevention.
-            </p>
+    <div className="space-y-6">
+      <CollegeBackground
+        variant="hero"
+        overlayOpacity="medium"
+        className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between"
+      >
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-cyan-300 text-xs font-semibold uppercase tracking-wider mb-1">
+            <CalendarClock className="w-4 h-4" />
+            <span>Facility & Equipment Slot Booking</span>
           </div>
-
-          {isAdmin && (
-            <Button
-              onClick={() => setAddModalOpen(true)}
-              className="bg-cyan-600 hover:bg-cyan-500 text-white"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Add Facility / Equipment
-            </Button>
-          )}
+          <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
+            Labs, Halls & Sports Bookings
+          </h1>
+          <p className="text-slate-200 text-sm mt-1">
+            Reserve computer labs, seminar halls, sports courts, and robotics kits with automatic double-booking prevention.
+          </p>
         </div>
+
+        {isAdmin && (
+          <Button
+            onClick={() => setAddModalOpen(true)}
+            className="bg-cyan-600 hover:bg-cyan-500 text-white"
+          >
+            <Plus className="w-4 h-4 mr-2" />
+            Add Facility / Equipment
+          </Button>
+        )}
+      </CollegeBackground>
 
         {/* Filter Pills */}
         <div className="flex flex-wrap gap-2">
@@ -462,7 +464,6 @@ export const BookingsPage: React.FC = () => {
             </div>
           </form>
         </Modal>
-      </div>
-    </CollegeBackground>
+    </div>
   );
 };
