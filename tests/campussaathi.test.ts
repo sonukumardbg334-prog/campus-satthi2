@@ -1,5 +1,12 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  authenticateUser,
+  createHttpAuthMiddleware,
+  authorizeRoles,
+  requireAuthorizedRoles,
+  createHttpRoleMiddleware,
+} from '../src/lib/authMiddleware';
+import {
   campusStore,
   parseVoiceComplaint,
   suggestComplaintMetadata,
@@ -2131,6 +2138,78 @@ describe('CampusSaathi Core Platform Engine Tests', () => {
       const full = campusStore.recordFeePayment(demand.id, 12000, 'CARD');
       expect(full?.status).toBe('PAID');
       expect(full?.receipt_no).toBeTruthy();
+    });
+  });
+
+  describe('29. Role-Based Authorization Middleware', () => {
+    it('permits users with allowed roles and blocks unauthenticated, inactive, wrong-role, or cross-tenant users', () => {
+      const adminGuard = authorizeRoles(['institution_admin', 'platform_admin']);
+      const adminUser = { id: 'u1', role: 'institution_admin' as const, is_active: true, institution_id: 'inst-1' };
+      const studentUser = { id: 'u2', role: 'student' as const, is_active: true, institution_id: 'inst-1' };
+      const inactiveAdmin = { id: 'u3', role: 'institution_admin' as const, is_active: false, institution_id: 'inst-1' };
+
+      expect(adminGuard(null).status).toBe(401);
+      expect(adminGuard(inactiveAdmin).status).toBe(403);
+      expect(adminGuard(studentUser).status).toBe(403);
+      expect(adminGuard(adminUser, 'inst-2').status).toBe(403);
+      expect(adminGuard(adminUser, 'inst-1')).toEqual({ authorized: true, status: 200 });
+
+      const requireAdmin = requireAuthorizedRoles(['institution_admin']);
+      expect(() => requireAdmin(studentUser)).toThrow(/Forbidden/);
+      expect(() => requireAdmin(adminUser, 'inst-1')).not.toThrow();
+
+      let nextCalled = false;
+      let statusSent = 0;
+      const mw = createHttpRoleMiddleware(['warden', 'institution_admin']);
+      mw(
+        { user: adminUser, params: { institutionId: 'inst-1' } },
+        { status: (code) => ({ json: () => { statusSent = code; } }) },
+        () => { nextCalled = true; }
+      );
+      expect(nextCalled).toBe(true);
+      expect(statusSent).toBe(0);
+    });
+
+    it('runs upstream authentication middleware to verify identity and populate req.user before role authorization', async () => {
+      const sampleAdmin = Object.values(DEMO_USERS).find((u) => u.role === 'institution_admin')!;
+      const sampleStudent = Object.values(DEMO_USERS).find((u) => u.role === 'student')!;
+
+      expect(authenticateUser({ user: null }).status).toBe(401);
+      expect(authenticateUser({ user: null, isLoadingAuth: true }).loading).toBe(true);
+      expect(authenticateUser({ user: sampleAdmin }).authenticated).toBe(true);
+
+      const authMw = createHttpAuthMiddleware((token) =>
+        token === 'valid-admin-token' ? sampleAdmin : token === 'valid-student-token' ? sampleStudent : null
+      );
+      const roleMw = createHttpRoleMiddleware(['institution_admin']);
+
+      // Missing token -> 401 before role check
+      let code = 0;
+      await authMw(
+        { headers: {} },
+        { status: (c) => ({ json: () => { code = c; } }) },
+        () => {}
+      );
+      expect(code).toBe(401);
+
+      // Valid admin token -> populates req.user -> downstream roleMw calls next()
+      const req: { headers: { authorization: string }; user?: typeof sampleAdmin | null } = {
+        headers: { authorization: 'Bearer valid-admin-token' },
+      };
+      let authorized = false;
+      await authMw(
+        req,
+        { status: (c) => ({ json: () => { code = c; } }) },
+        () => {
+          expect(req.user?.id).toBe(sampleAdmin.id);
+          roleMw(
+            req,
+            { status: (c) => ({ json: () => { code = c; } }) },
+            () => { authorized = true; }
+          );
+        }
+      );
+      expect(authorized).toBe(true);
     });
   });
 });

@@ -3,6 +3,8 @@ import { Routes, Route } from 'react-router-dom';
 import { PublicLayout } from './components/layout/PublicLayout';
 import { AppLayout } from './components/layout/AppLayout';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
+import { RequireAuth } from './components/common/RequireAuth';
+import { RequireRoles } from './components/common/RequireRoles';
 
 // Public pages
 import { HomePage } from './pages/public/HomePage';
@@ -74,93 +76,137 @@ export const App: React.FC = () => {
           <Route path="/my-support-requests" element={<SupportPage />} />
       </Route>
 
-      {/* Authenticated CampusSaathi Application Portals */}
-      <Route path="/app" element={<AppLayout />}>
+      {/* Authenticated CampusSaathi Application Portals (Upstream Auth -> AppLayout -> Role-Protected via authorizeRoles) */}
+      <Route path="/app" element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
         {/* Student Routes */}
-        <Route path="student" element={<StudentDashboard />} />
-        <Route path="student/new-complaint" element={<NewComplaintPage />} />
-        <Route path="student/complaints" element={<ComplaintTrackerPage />} />
-        <Route path="student/attendance" element={<StudentAttendancePage />} />
-        <Route path="student/academics" element={<StudentAcademicsPage />} />
-        <Route path="student/timetable" element={<StudentTimetablePage />} />
-        <Route path="student/mess" element={<StudentMessFeedbackPage />} />
+        <Route element={<RequireRoles allowedRoles={['student']} />}>
+          <Route path="student" element={<StudentDashboard />} />
+          <Route path="student/new-complaint" element={<NewComplaintPage />} />
+          <Route path="student/complaints" element={<ComplaintTrackerPage />} />
+          <Route path="student/attendance" element={<StudentAttendancePage />} />
+          <Route path="student/academics" element={<StudentAcademicsPage />} />
+          <Route path="student/timetable" element={<StudentTimetablePage />} />
+          <Route path="student/mess" element={<StudentMessFeedbackPage />} />
+          <Route path="student/canteen" element={<CampusCanteen />} />
+          <Route path="student/events" element={<EventsPage />} />
+          <Route path="student/placements" element={<PlacementsPage />} />
+          <Route path="student/gate-pass" element={<GatePassPage />} />
+          <Route path="student/lost-found" element={<LostFoundPage />} />
+          <Route path="student/bookings" element={<BookingsPage />} />
+        </Route>
 
         {/* Warden Routes */}
-        <Route path="warden" element={<WardenDashboard />} />
-        <Route path="warden/complaints" element={<WardenDashboard />} />
-        <Route path="warden/verification" element={<WardenDashboard />} />
-        <Route path="warden/hostel" element={<WardenDashboard />} />
-        <Route path="warden/announcements" element={<WardenDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['warden']} />}>
+          <Route path="warden" element={<WardenDashboard />} />
+          <Route path="warden/complaints" element={<WardenDashboard />} />
+          <Route path="warden/verification" element={<WardenDashboard />} />
+          <Route path="warden/hostel" element={<WardenDashboard />} />
+          <Route path="warden/announcements" element={<WardenDashboard />} />
+          <Route path="warden/gate-pass" element={<GatePassPage />} />
+          <Route path="warden/gate-scanner" element={<GatePassPage />} />
+        </Route>
 
         {/* Maintenance Routes */}
-        <Route path="maintenance" element={<MaintenanceDashboard />} />
-        <Route path="maintenance/proof" element={<MaintenanceDashboard />} />
-        <Route path="maintenance/history" element={<MaintenanceDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['maintenance']} />}>
+          <Route path="maintenance" element={<MaintenanceDashboard />} />
+          <Route path="maintenance/proof" element={<MaintenanceDashboard />} />
+          <Route path="maintenance/history" element={<MaintenanceDashboard />} />
+        </Route>
 
         {/* Teacher / Faculty Routes */}
-        <Route path="teacher" element={<TeacherDashboard />} />
-        <Route path="teacher/attendance" element={<TeacherDashboard />} />
-        <Route path="teacher/academics" element={<TeacherDashboard />} />
-        <Route path="teacher/timetable" element={<TeacherDashboard />} />
-        <Route path="teacher/announcements" element={<TeacherDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['teacher']} />}>
+          <Route path="teacher" element={<TeacherDashboard />} />
+          <Route path="teacher/attendance" element={<TeacherDashboard />} />
+          <Route path="teacher/academics" element={<TeacherDashboard />} />
+          <Route path="teacher/timetable" element={<TeacherDashboard />} />
+          <Route path="teacher/announcements" element={<TeacherDashboard />} />
+          <Route path="teacher/canteen" element={<CampusCanteen />} />
+        </Route>
 
         {/* Parent / Guardian Routes */}
-        <Route path="parent" element={<ParentDashboard />} />
-        <Route path="parent/attendance" element={<ParentDashboard />} />
-        <Route path="parent/academics" element={<ParentDashboard />} />
-        <Route path="parent/link-student" element={<ParentLinkStudentPage />} />
+        <Route element={<RequireRoles allowedRoles={['parent']} />}>
+          <Route path="parent" element={<ParentDashboard />} />
+          <Route path="parent/attendance" element={<ParentDashboard />} />
+          <Route path="parent/academics" element={<ParentDashboard />} />
+          <Route path="parent/link-student" element={<ParentLinkStudentPage />} />
+          <Route path="parent/gate-pass" element={<GatePassPage />} />
+        </Route>
 
         {/* Institution Admin Routes */}
-        <Route path="admin" element={<AdminDashboard />} />
-        <Route path="admin/complaints" element={<AdminDashboard />} />
-        <Route path="admin/parent-links" element={<AdminDashboard />} />
-        <Route path="admin/staff" element={<AdminDashboard />} />
-        <Route path="admin/settings" element={<AdminDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['institution_admin', 'platform_admin']} />}>
+          <Route path="admin" element={<AdminDashboard />} />
+          <Route path="admin/complaints" element={<AdminDashboard />} />
+          <Route path="admin/parent-links" element={<AdminDashboard />} />
+          <Route path="admin/staff" element={<AdminDashboard />} />
+          <Route path="admin/settings" element={<AdminDashboard />} />
+          <Route path="admin/events" element={<EventsPage />} />
+          <Route path="admin/placements" element={<PlacementsPage />} />
+          <Route path="admin/visitors" element={<VisitorsPage />} />
+          <Route path="admin/bookings" element={<BookingsPage />} />
+        </Route>
 
         {/* Platform Super Admin Routes */}
-        <Route path="superadmin" element={<SuperAdminDashboard />} />
-        <Route path="superadmin/institutions" element={<SuperAdminDashboard />} />
-        <Route path="superadmin/audit" element={<SuperAdminDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['platform_admin']} />}>
+          <Route path="superadmin" element={<SuperAdminDashboard />} />
+          <Route path="superadmin/institutions" element={<SuperAdminDashboard />} />
+          <Route path="superadmin/audit" element={<SuperAdminDashboard />} />
+        </Route>
 
         {/* Mess Manager Routes */}
-        <Route path="mess" element={<MessDashboard />} />
-        <Route path="mess/menu" element={<MessDashboard />} />
-        <Route path="mess/feedback" element={<MessDashboard />} />
+        <Route element={<RequireRoles allowedRoles={['mess_manager']} />}>
+          <Route path="mess" element={<MessDashboard />} />
+          <Route path="mess/menu" element={<MessDashboard />} />
+          <Route path="mess/feedback" element={<MessDashboard />} />
+        </Route>
 
-        {/* Smart Canteen Management Routes */}
-        <Route path="student/canteen" element={<CampusCanteen />} />
-        <Route path="teacher/canteen" element={<CampusCanteen />} />
-        <Route path="canteen/dashboard" element={<CanteenDashboard />} />
-        <Route path="canteen/menu" element={<MenuInventory />} />
+        {/* Smart Canteen Manager Routes */}
+        <Route element={<RequireRoles allowedRoles={['CANTEEN_MANAGER']} />}>
+          <Route path="canteen/dashboard" element={<CanteenDashboard />} />
+          <Route path="canteen/menu" element={<MenuInventory />} />
+        </Route>
 
-        {/* Shared Campus Engagement Route (Notice Board + Lost & Found) */}
-        <Route path="community" element={<CampusEngagementPage />} />
-        <Route path="fees" element={<FeesPage />} />
-        <Route path="calendar" element={<AcademicCalendarPage />} />
-        <Route path="events" element={<EventsPage />} />
-        <Route path="student/events" element={<EventsPage />} />
-        <Route path="admin/events" element={<EventsPage />} />
-        <Route path="placements" element={<PlacementsPage />} />
-        <Route path="student/placements" element={<PlacementsPage />} />
-        <Route path="admin/placements" element={<PlacementsPage />} />
-        {/* Digital Gate Pass & Outpass Routes */}
-        <Route path="student/gate-pass" element={<GatePassPage />} />
-        <Route path="parent/gate-pass" element={<GatePassPage />} />
-        <Route path="warden/gate-pass" element={<GatePassPage />} />
-        <Route path="warden/gate-scanner" element={<GatePassPage />} />
+        {/* Shared Multi-Role Routes */}
+        <Route
+          element={
+            <RequireRoles
+              allowedRoles={[
+                'student',
+                'teacher',
+                'warden',
+                'parent',
+                'institution_admin',
+                'platform_admin',
+                'staff',
+                'maintenance',
+                'mess_manager',
+                'CANTEEN_MANAGER',
+              ]}
+            />
+          }
+        >
+          <Route path="community" element={<CampusEngagementPage />} />
+          <Route path="lost-found" element={<LostFoundPage />} />
+        </Route>
 
-        {/* Smart Campus Lost & Found Routes */}
-        <Route path="student/lost-found" element={<LostFoundPage />} />
-        <Route path="lost-found" element={<LostFoundPage />} />
+        <Route element={<RequireRoles allowedRoles={['student', 'parent', 'institution_admin', 'platform_admin']} />}>
+          <Route path="fees" element={<FeesPage />} />
+        </Route>
 
-        {/* Visitor & Guest Entry Management Routes */}
-        <Route path="admin/visitors" element={<VisitorsPage />} />
-        <Route path="visitors" element={<VisitorsPage />} />
+        <Route element={<RequireRoles allowedRoles={['student', 'teacher', 'institution_admin', 'platform_admin']} />}>
+          <Route path="calendar" element={<AcademicCalendarPage />} />
+          <Route path="placements" element={<PlacementsPage />} />
+          <Route path="bookings" element={<BookingsPage />} />
+        </Route>
 
-        {/* Lab & Sports/Facility Slot Booking Routes */}
-        <Route path="student/bookings" element={<BookingsPage />} />
-        <Route path="admin/bookings" element={<BookingsPage />} />
-        <Route path="bookings" element={<BookingsPage />} />
+        <Route element={<RequireRoles allowedRoles={['student', 'teacher', 'warden', 'staff', 'institution_admin', 'platform_admin']} />}>
+          <Route path="events" element={<EventsPage />} />
+        </Route>
+
+        <Route element={<RequireRoles allowedRoles={['institution_admin', 'platform_admin', 'warden', 'teacher', 'staff']} />}>
+          <Route path="visitors" element={<VisitorsPage />} />
+        </Route>
+        </Route>
       </Route>
 
       {/* Fallback to custom 404 page */}
