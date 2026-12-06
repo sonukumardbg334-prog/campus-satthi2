@@ -4,7 +4,7 @@ import { PublicLayout } from './components/layout/PublicLayout';
 import { AppLayout } from './components/layout/AppLayout';
 import { ErrorBoundary } from './components/common/ErrorBoundary';
 import { RequireAuth } from './components/common/RequireAuth';
-import { RequireRoles } from './components/common/RequireRoles';
+import { ProtectedRoute } from './components/common/ProtectedRoute';
 
 // Public pages
 import { HomePage } from './pages/public/HomePage';
@@ -80,7 +80,7 @@ export const App: React.FC = () => {
       <Route path="/app" element={<RequireAuth />}>
         <Route element={<AppLayout />}>
         {/* Student Routes */}
-        <Route element={<RequireRoles allowedRoles={['student']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['student']} />}>
           <Route path="student" element={<StudentDashboard />} />
           <Route path="student/new-complaint" element={<NewComplaintPage />} />
           <Route path="student/complaints" element={<ComplaintTrackerPage />} />
@@ -97,7 +97,7 @@ export const App: React.FC = () => {
         </Route>
 
         {/* Warden Routes */}
-        <Route element={<RequireRoles allowedRoles={['warden']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['warden']} />}>
           <Route path="warden" element={<WardenDashboard />} />
           <Route path="warden/complaints" element={<WardenDashboard />} />
           <Route path="warden/verification" element={<WardenDashboard />} />
@@ -108,14 +108,14 @@ export const App: React.FC = () => {
         </Route>
 
         {/* Maintenance Routes */}
-        <Route element={<RequireRoles allowedRoles={['maintenance']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['maintenance']} />}>
           <Route path="maintenance" element={<MaintenanceDashboard />} />
           <Route path="maintenance/proof" element={<MaintenanceDashboard />} />
           <Route path="maintenance/history" element={<MaintenanceDashboard />} />
         </Route>
 
         {/* Teacher / Faculty Routes */}
-        <Route element={<RequireRoles allowedRoles={['teacher']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['teacher']} />}>
           <Route path="teacher" element={<TeacherDashboard />} />
           <Route path="teacher/attendance" element={<TeacherDashboard />} />
           <Route path="teacher/academics" element={<TeacherDashboard />} />
@@ -125,7 +125,7 @@ export const App: React.FC = () => {
         </Route>
 
         {/* Parent / Guardian Routes */}
-        <Route element={<RequireRoles allowedRoles={['parent']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['parent']} />}>
           <Route path="parent" element={<ParentDashboard />} />
           <Route path="parent/attendance" element={<ParentDashboard />} />
           <Route path="parent/academics" element={<ParentDashboard />} />
@@ -134,7 +134,7 @@ export const App: React.FC = () => {
         </Route>
 
         {/* Institution Admin Routes */}
-        <Route element={<RequireRoles allowedRoles={['institution_admin', 'platform_admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['institution_admin', 'platform_admin']} />}>
           <Route path="admin" element={<AdminDashboard />} />
           <Route path="admin/complaints" element={<AdminDashboard />} />
           <Route path="admin/parent-links" element={<AdminDashboard />} />
@@ -147,21 +147,21 @@ export const App: React.FC = () => {
         </Route>
 
         {/* Platform Super Admin Routes */}
-        <Route element={<RequireRoles allowedRoles={['platform_admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['platform_admin']} />}>
           <Route path="superadmin" element={<SuperAdminDashboard />} />
           <Route path="superadmin/institutions" element={<SuperAdminDashboard />} />
           <Route path="superadmin/audit" element={<SuperAdminDashboard />} />
         </Route>
 
         {/* Mess Manager Routes */}
-        <Route element={<RequireRoles allowedRoles={['mess_manager']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['mess_manager']} />}>
           <Route path="mess" element={<MessDashboard />} />
           <Route path="mess/menu" element={<MessDashboard />} />
           <Route path="mess/feedback" element={<MessDashboard />} />
         </Route>
 
         {/* Smart Canteen Manager Routes */}
-        <Route element={<RequireRoles allowedRoles={['CANTEEN_MANAGER']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['CANTEEN_MANAGER']} />}>
           <Route path="canteen/dashboard" element={<CanteenDashboard />} />
           <Route path="canteen/menu" element={<MenuInventory />} />
         </Route>
@@ -169,7 +169,7 @@ export const App: React.FC = () => {
         {/* Shared Multi-Role Routes */}
         <Route
           element={
-            <RequireRoles
+            <ProtectedRoute
               allowedRoles={[
                 'student',
                 'teacher',
@@ -189,21 +189,21 @@ export const App: React.FC = () => {
           <Route path="lost-found" element={<LostFoundPage />} />
         </Route>
 
-        <Route element={<RequireRoles allowedRoles={['student', 'parent', 'institution_admin', 'platform_admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['student', 'parent', 'institution_admin', 'platform_admin']} />}>
           <Route path="fees" element={<FeesPage />} />
         </Route>
 
-        <Route element={<RequireRoles allowedRoles={['student', 'teacher', 'institution_admin', 'platform_admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'institution_admin', 'platform_admin']} />}>
           <Route path="calendar" element={<AcademicCalendarPage />} />
           <Route path="placements" element={<PlacementsPage />} />
           <Route path="bookings" element={<BookingsPage />} />
         </Route>
 
-        <Route element={<RequireRoles allowedRoles={['student', 'teacher', 'warden', 'staff', 'institution_admin', 'platform_admin']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['student', 'teacher', 'warden', 'staff', 'institution_admin', 'platform_admin']} />}>
           <Route path="events" element={<EventsPage />} />
         </Route>
 
-        <Route element={<RequireRoles allowedRoles={['institution_admin', 'platform_admin', 'warden', 'teacher', 'staff']} />}>
+        <Route element={<ProtectedRoute allowedRoles={['institution_admin', 'platform_admin', 'warden', 'teacher', 'staff']} />}>
           <Route path="visitors" element={<VisitorsPage />} />
         </Route>
         </Route>

@@ -1,5 +1,15 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import {
+  signJwtToken,
+  authorizeRoles as serverAuthorizeRoles,
+} from '../server/middleware/auth';
+import {
+  executePostSessionsRoute,
+  clearRegisteredSessions,
+  type TeachingSessionRecord,
+} from '../server/routes/sessions';
+import { executeDashboardRoute } from '../server/routes/dashboards';
+import {
   authenticateUser,
   createHttpAuthMiddleware,
   authorizeRoles,
@@ -2210,6 +2220,130 @@ describe('CampusSaathi Core Platform Engine Tests', () => {
         }
       );
       expect(authorized).toBe(true);
+    });
+  });
+
+  describe('30. Session Registration Backend Route (verifyToken -> authorizeRoles -> POST /api/sessions)', () => {
+    it('returns 401 for missing, invalid, or expired JWT tokens', async () => {
+      clearRegisteredSessions();
+
+      const invoke = async (headers: Record<string, string | undefined>, body: Record<string, unknown> = {}) => {
+        let statusCode = 0;
+        let payload: unknown = null;
+        const res = {
+          status(code: number) {
+            statusCode = code;
+            return this;
+          },
+          json(data: unknown) {
+            payload = data;
+          },
+        };
+        await executePostSessionsRoute({ headers, body }, res);
+        return { statusCode, payload };
+      };
+
+      // Missing token
+      expect((await invoke({})).statusCode).toBe(401);
+      // Malformed/invalid signature
+      expect((await invoke({ authorization: 'Bearer invalid.jwt.sig' })).statusCode).toBe(401);
+      // Expired token
+      const expiredToken = signJwtToken({ id: 'usr-teacher', role: 'teacher', institution_id: 'inst-1' }, -60);
+      expect((await invoke({ authorization: `Bearer ${expiredToken}` })).statusCode).toBe(401);
+    });
+
+    it('returns 403 for non-teacher roles and extracts teacher_id from req.user.id ignoring req.body.teacherId', async () => {
+      clearRegisteredSessions();
+
+      const invoke = async (token: string, body: Record<string, unknown>) => {
+        let statusCode = 0;
+        let payload: unknown = null;
+        const res = {
+          status(code: number) {
+            statusCode = code;
+            return this;
+          },
+          json(data: unknown) {
+            payload = data;
+          },
+        };
+        await executePostSessionsRoute({ headers: { authorization: `Bearer ${token}` }, body }, res);
+        return { statusCode, payload };
+      };
+
+      // Student JWT -> 403 Forbidden
+      const studentToken = signJwtToken({ id: 'usr-student', role: 'student', institution_id: 'inst-1' });
+      const studentRes = await invoke(studentToken, { title: 'OS Lecture', subject_code: 'CS301' });
+      expect(studentRes.statusCode).toBe(403);
+
+      // Teacher JWT with spoofed teacherId in req.body -> 201 Created with teacher_id === req.user.id
+      const teacherToken = signJwtToken({ id: 'usr-teacher-42', role: 'teacher', institution_id: 'inst-1' });
+      const teacherRes = await invoke(teacherToken, {
+        teacherId: 'spoofed-teacher-999',
+        title: 'Distributed Systems Lecture',
+        subject_code: 'CS401',
+        section: 'CSE-A',
+      });
+      expect(teacherRes.statusCode).toBe(201);
+      const created = (teacherRes.payload as { session: TeachingSessionRecord }).session;
+      expect(created.teacher_id).toBe('usr-teacher-42');
+      expect(created.teacher_id).not.toBe('spoofed-teacher-999');
+    });
+  });
+
+  describe('31. Express Dashboard Routes RBAC (authorizeRoles(...allowedRoles))', () => {
+    it('enforces 401 when req.user is missing, 403 when role is disallowed, and 200 when role is permitted', async () => {
+      // Direct authorizeRoles check without upstream auth -> 401
+      let directStatus = 0;
+      const adminOnly = serverAuthorizeRoles('institution_admin', 'platform_admin');
+      await adminOnly(
+        {},
+        {
+          status(code: number) {
+            directStatus = code;
+            return this;
+          },
+          json() {},
+        },
+        () => {}
+      );
+      expect(directStatus).toBe(401);
+
+      const invokeDashboard = async (path: string, token?: string) => {
+        let statusCode = 0;
+        let payload: unknown = null;
+        const res = {
+          status(code: number) {
+            statusCode = code;
+            return this;
+          },
+          json(data: unknown) {
+            payload = data;
+          },
+        };
+        await executeDashboardRoute(
+          path,
+          { headers: token ? { authorization: `Bearer ${token}` } : {} },
+          res
+        );
+        return { statusCode, payload };
+      };
+
+      const studentToken = signJwtToken({ id: 'usr-student', role: 'student', institution_id: 'inst-1' });
+      const teacherToken = signJwtToken({ id: 'usr-teacher', role: 'teacher', institution_id: 'inst-1' });
+      const adminToken = signJwtToken({ id: 'usr-admin', role: 'institution_admin', institution_id: 'inst-1' });
+
+      // Unauthenticated -> 401
+      expect((await invokeDashboard('/api/dashboard/admin')).statusCode).toBe(401);
+
+      // Student accessing admin or teacher dashboard -> 403
+      expect((await invokeDashboard('/api/dashboard/admin', studentToken)).statusCode).toBe(403);
+      expect((await invokeDashboard('/api/dashboard/teacher', studentToken)).statusCode).toBe(403);
+
+      // Permitted roles -> 200
+      expect((await invokeDashboard('/api/dashboard/student', studentToken)).statusCode).toBe(200);
+      expect((await invokeDashboard('/api/dashboard/teacher', teacherToken)).statusCode).toBe(200);
+      expect((await invokeDashboard('/api/dashboard/admin', adminToken)).statusCode).toBe(200);
     });
   });
 });
